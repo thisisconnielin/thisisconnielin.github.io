@@ -32,6 +32,13 @@
   .card p { margin: 0 0 16px; line-height: 1.6; font-size: 14.5px; color: var(--dim); }
   .card .x { position: absolute; top: 14px; right: 18px; cursor: pointer; font-size: 20px; color: var(--dim); }
   .player video { width: 100%; display: block; border-radius: 12px; margin-bottom: 12px; background: #000; }
+  /* watch me cook opens full-page so the films can be seen properly */
+  .card.wide { left: 0; right: 0; top: 0; bottom: 0; width: auto; max-height: none; border-radius: 0; border: 0; padding: 30px max(5vw, 22px) 40px; background: rgba(6, 6, 10, .95); transform-origin: 50% 50%; }
+  .card.wide h2 { font-size: 46px; } .card.wide .x { top: 22px; right: 28px; font-size: 30px; }
+  .card.wide .player video { max-height: 66vh; object-fit: contain; }
+  .card.wide .films { grid-template-columns: repeat(5, 1fr); }
+  .fs { display: inline-block; margin: 0 0 16px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--paper); font: 15px "Cormorant Garamond", Georgia, serif; letter-spacing: .06em; cursor: pointer; }
+  .fs:hover { background: var(--paper); color: var(--ink); }
   .grid img { cursor: pointer; transition: transform .2s; } .grid img:hover { transform: scale(1.03); }
   .films figure { margin: 0; cursor: pointer; } .films figure.on img { outline: 2px solid var(--rose); outline-offset: 2px; } .films figure.on figcaption { color: var(--rose); } .films figcaption { margin-top: 5px; font-size: 12px; color: var(--dim); }
   .item.dm { margin-top: 14px; cursor: pointer; } .item.dm b { color: var(--rose); } .item.dm:hover { border-color: var(--paper); }
@@ -62,6 +69,9 @@
   @media (max-width: 720px) {
     .note .paper { padding: 8px 11px 9px; } .note a { font-size: 12px; line-height: 19px; } .note .plane { width: 36px; height: 27px; } .note .string { width: 22px; } left: 22px; top: 70px; } .top { top: 18px; right: 18px; gap: 14px; font-size: 15px; }
     .card { left: 14px; right: 14px; top: 64px; width: auto; max-height: 52vh; padding: 20px; }
+    .card.wide { left: 0; right: 0; top: 0; bottom: 0; max-height: none; padding: 56px 16px 28px; }
+    .card.wide h2 { font-size: 34px; } .card.wide .x { top: 14px; right: 18px; }
+    .card.wide .player video { max-height: 48vh; } .card.wide .films { grid-template-columns: 1fr 1fr; }
   }
 </style></head><body>
 <canvas id="c"></canvas>
@@ -129,7 +139,7 @@ const TOYS = [
 
 const MEDIA = "media/", EMAIL = "conniew0319@gmail.com", GITHUB = "https://github.com/thisisconnielin";
 const CARDS = {
-  work: { k: "01 · films", t: "watch me cook", p: "Launch films and product videos for AI startups. Tap one to play.", h: `<div class="player" id="player"></div><div class="grid films">${[
+  work: { k: "01 · films", t: "watch me cook", p: "Launch films and product videos for AI startups. Tap one to play.", h: `<div class="player" id="player"></div><button class="fs" onclick="fullFilm()">⛶ full screen</button><div class="grid films">${[
       ["films/hellyeah-launch", "Hellyeah · launch film"], ["films/hellyeah-demo-1-0", "Hellyeah · demo 1.0"], ["films/teamily-site-demo", "Teamily · site demo"],
       ["films/traceroot-introducing", "TraceRoot · introducing"], ["films/befreed-branding", "BeFreed · brand film"],
     ].map(([f, n]) => `<figure data-f="${f}" onclick="playFilm('${f}')"><img src="${MEDIA}${f}.jpg" alt=""><figcaption>${n}</figcaption></figure>`).join("")}</div>
@@ -292,9 +302,9 @@ function flyNote(dt, t) {
   note.style.transform = `translate(${noteX}px, ${y}px) rotate(${Math.sin(t * .8) * 3}deg)`;
 }
 bubble.onclick = () => near >= 0 && openCard(LANDMARKS[near].id);
-function openCard(id) { sfx("open"); const c = CARDS[id]; card.innerHTML = `<span class="x" onclick="closeCard()">×</span><div class="k">${c.k}</div><h2>${c.t}</h2>${c.p ? `<p>${c.p}</p>` : ""}${c.h}`; card.scrollTop = 0; card.classList.add("show"); hint.style.opacity = 0; }
+function openCard(id) { sfx("open"); const c = CARDS[id]; card.innerHTML = `<span class="x" onclick="closeCard()">×</span><div class="k">${c.k}</div><h2>${c.t}</h2>${c.p ? `<p>${c.p}</p>` : ""}${c.h}`; card.scrollTop = 0; card.classList.toggle("wide", id === "work"); card.classList.add("show"); if (id === "work") playFilm(card.querySelector(".films figure").dataset.f, false); hint.style.opacity = 0; }
 // films play right inside the card
-function playFilm(f) {
+function playFilm(f, autoplay = true) {
   // one video element per card: swap its source and call play() inside the tap, so every film plays (not just the first)
   const p = document.getElementById("player");
   let v = p.querySelector("video");
@@ -309,9 +319,16 @@ function playFilm(f) {
   v.pause();
   v.src = `${MEDIA}${f}.mp4`; v.poster = `${MEDIA}${f}.jpg`;
   v.load();
-  const go = v.play(); if (go) go.catch(() => {}); // if a browser still blocks it, the controls are right there
+  if (autoplay) { const go = v.play(); if (go) go.catch(() => {}); } // if a browser still blocks it, the controls are right there
   card.querySelectorAll(".films figure").forEach((fig) => fig.classList.toggle("on", fig.dataset.f === f));
-  p.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (autoplay) p.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+// true fullscreen for the current film (iPhone Safari only supports it on the video itself)
+function fullFilm() {
+  const v = document.querySelector("#player video"); if (!v) return;
+  if (v.requestFullscreen) v.requestFullscreen().catch(() => v.webkitEnterFullscreen?.());
+  else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
+  else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
 }
 // quiet the moon music while a film plays
 function duck(on) { if (AC && soundOn) OUT.gain.setTargetAtTime(on ? .12 : .9, AC.currentTime, .4); }
